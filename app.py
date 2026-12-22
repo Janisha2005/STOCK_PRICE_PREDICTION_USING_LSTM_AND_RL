@@ -106,6 +106,11 @@ if st.button("Predict and get simulated PPO action", type="primary"):
     # The notebook's PPO observation is the scaled Open/High/Low triplet.
     # Its action encoding is 0=Hold, 1=Buy, 2=Sell.
     ppo_observation = scaled_input[0, :3]
+    if np.any((ppo_observation < 0) | (ppo_observation > 1)):
+        st.warning(
+            "The current Open/High/Low values fall outside the PPO training range. "
+            "Treat this action as an out-of-distribution model output."
+        )
     action, _ = ppo_model.predict(ppo_observation, deterministic=True)
     action_id = int(np.asarray(action).item())
     st.info(f"PPO simulated policy recommendation: **{ACTION_LABELS.get(action_id, 'Unknown')}**")
