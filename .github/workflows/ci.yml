@@ -1,0 +1,41 @@
+name: Python validation
+
+on:
+  push:
+    branches:
+      - main
+      - maintenance/fix-lstm-rl-inference
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Check Python syntax
+        run: python -m py_compile app.py
+
+      - name: Validate notebook JSON and required training artefacts
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          notebook = json.loads(Path("Project.ipynb").read_text(encoding="utf-8"))
+          cells = notebook.get("cells", [])
+          assert len(cells) > 33, "Expected model-training cells are missing"
+          assert "X_train[:, -1, :]" in "".join(cells[29].get("source", []))
+          scaler_cell = "".join(cells[33].get("source", []))
+          assert 'joblib.dump(scaler_x, "scaler_x.pkl")' in scaler_cell
+          assert 'joblib.dump(scaler_y, "scaler_y.pkl")' in scaler_cell
+          print("Notebook structure and artifact-save steps validated.")
+          PY
